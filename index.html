@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aster Pilot v5 — Mission Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-base: #080a0c;
+      --bg-surface: #0d1014;
+      --bg-elevated: #121619;
+      --bg-card: #141920;
+      --border: #1e2530;
+      --text-primary: #e2e4e8;
+      --text-secondary: #8b929e;
+      --text-muted: #505868;
+      --accent: #c9a55a;
+      --green: #2dd4a0;
+      --red: #f0465a;
+      --blue: #4da6ff;
+      --orange: #f5a623;
+      --btc: #f7931a;
+      --eth: #627eea;
+      --sol: #9945ff;
+      --font-mono: 'IBM Plex Mono', monospace;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 13px; }
+    body { background: var(--bg-base); color: var(--text-primary); font-family: var(--font-mono); line-height: 1.5; }
+
+    /* Navbar */
+    .navbar { position: sticky; top: 0; z-index: 100; background: rgba(8,10,12,0.92); backdrop-filter: blur(16px); border-bottom: 1px solid var(--border); padding: 0 1.2rem; height: 48px; display: flex; align-items: center; justify-content: space-between; }
+    .nav-brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text-primary); font-weight: 600; }
+    .nav-brand .bolt { color: var(--accent); font-size: 1.2rem; }
+    .nav-brand .title { font-size: 0.95rem; }
+    .nav-brand .v5 { color: var(--text-muted); font-weight: 300; }
+    .nav-right { display: flex; align-items: center; gap: 1rem; }
+    .live-badge { display: flex; align-items: center; gap: 0.5rem; font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px rgba(45,212,160,0.5); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    .btn-refresh { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-secondary); padding: 4px 12px; border-radius: 4px; font-size: 0.72rem; cursor: pointer; font-family: var(--font-mono); }
+    .btn-refresh:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Ticker Tape */
+    .ticker-tape { display: flex; overflow: hidden; background: var(--bg-surface); border-bottom: 1px solid var(--border); height: 36px; align-items: center; }
+    .ticker-wrap { display: flex; width: 200%; }
+    .ticker-track { display: flex; animation: scroll 30s linear infinite; white-space: nowrap; }
+    .ticker-track:hover { animation-play-state: paused; }
+    @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+    .ticker-item { display: flex; align-items: center; gap: 0.6rem; padding: 0 1.5rem; border-right: 1px solid var(--border); }
+    .ticker-sym { font-weight: 600; font-size: 0.82rem; }
+    .ticker-price { font-size: 0.82rem; color: var(--text-secondary); }
+    .ticker-change { font-size: 0.75rem; font-weight: 500; }
+    .ticker-change.up { color: var(--green); }
+    .ticker-change.down { color: var(--red); }
+
+    /* Dashboard */
+    .dashboard { padding: 0.8rem 1.2rem; max-width: 1800px; margin: 0 auto; }
+
+    /* Stats */
+    .stats-row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 0.5rem; margin-bottom: 0.5rem; }
+    .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 0.7rem; }
+    .stat-card.gold { border-top: 2px solid var(--accent); }
+    .stat-card.green { border-top: 2px solid var(--green); }
+    .stat-card.blue { border-top: 2px solid var(--blue); }
+    .stat-label { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.2rem; }
+    .stat-value { font-size: 1.15rem; font-weight: 700; }
+    .stat-sub { font-size: 0.62rem; color: var(--text-muted); margin-top: 0.15rem; }
+
+    /* Grid Layout */
+    .grid-main { display: grid; grid-template-columns: 1fr 340px; gap: 0.5rem; }
+    .panel { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .panel-header { display: flex; align-items: center; justify-content: space-between; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); background: var(--bg-elevated); }
+    .panel-title { font-size: 0.75rem; font-weight: 600; }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; }
+    thead th { font-size: 0.65rem; color: var(--text-muted); text-transform: uppercase; padding: 0.4rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); background: var(--bg-surface); }
+    thead th:last-child, tbody td:last-child { text-align: right; }
+    tbody td { font-size: 0.75rem; padding: 0.4rem 0.75rem; border-bottom: 1px solid rgba(30,37,48,0.5); color: var(--text-secondary); }
+    tbody td.symbol { color: var(--text-primary); font-weight: 600; }
+    tbody td.long { color: var(--green); font-weight: 600; }
+    tbody td.short { color: var(--red); font-weight: 600; }
+    tbody td.pnl-pos { color: var(--green); font-weight: 600; }
+    tbody td.pnl-neg { color: var(--red); font-weight: 600; }
+
+    /* Order Book */
+    .ob-header { display: flex; padding: 0.3rem 0.75rem; font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    .ob-header span { flex: 1; }
+    .ob-header span:nth-child(2) { text-align: center; }
+    .ob-header span:last-child { text-align: right; }
+    .ob-row { display: flex; padding: 0.15rem 0.75rem; font-size: 0.72rem; position: relative; }
+    .ob-price { flex: 1; font-weight: 500; }
+    .ob-size { flex: 1; text-align: center; color: var(--text-secondary); }
+    .ob-total { flex: 1; text-align: right; color: var(--text-muted); }
+    .ob-ask .ob-price { color: var(--red); }
+    .ob-bid .ob-price { color: var(--green); }
+    .ob-bar { position: absolute; top: 0; bottom: 0; right: 0; opacity: 0.12; }
+    .ob-ask .ob-bar { background: var(--red); }
+    .ob-bid .ob-bar { background: var(--green); }
+    .ob-spread { text-align: center; padding: 0.35rem; font-size: 0.7rem; color: var(--text-muted); border-top: 1px solid var(--border); background: var(--bg-surface); }
+    .ob-spread span { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+
+    /* P&L Chart */
+    .pnl-chart { height: 100px; padding: 0.5rem; }
+    .pnl-chart svg { width: 100%; height: 100%; }
+
+    /* Donut */
+    .donut-wrap { display: flex; align-items: center; justify-content: center; gap: 1.5rem; padding: 0.75rem; }
+    .donut-svg { width: 120px; height: 120px; transform: rotate(-90deg); }
+    .donut-bg { fill: none; stroke: var(--border); stroke-width: 20; }
+    .donut-seg { fill: none; stroke-width: 20; stroke-linecap: round; }
+    .donut-center { text-anchor: middle; fill: var(--text-primary); font-size: 1.2rem; font-weight: 700; }
+    .donut-legend { font-size: 0.7rem; }
+    .legend-item { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.3rem; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+    /* Funding */
+    .funding-row { display: flex; padding: 0.35rem 0.75rem; font-size: 0.72rem; border-bottom: 1px solid rgba(30,37,48,0.4); }
+    .funding-sym { flex: 1; font-weight: 500; }
+    .funding-rate { flex: 1; text-align: center; font-weight: 500; }
+
+    /* Trades */
+    .trades-list { max-height: 180px; overflow-y: auto; }
+    .trade-row { display: flex; padding: 0.2rem 0.75rem; font-size: 0.7rem; border-bottom: 1px solid rgba(30,37,48,0.3); }
+    .trade-price { flex: 1; font-weight: 500; }
+    .trade-buy .trade-price { color: var(--green); }
+    .trade-sell .trade-price { color: var(--red); }
+    .trade-size { flex: 1; text-align: center; color: var(--text-secondary); }
+    .trade-time { flex: 1; text-align: right; color: var(--text-muted); }
+
+    /* Intel */
+    .intel-ctrl { display: flex; align-items: center; gap: 0.4rem; padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+    .btn-scan { display: flex; align-items: center; gap: 0.35rem; background: linear-gradient(135deg, var(--accent), #d4b060); color: var(--bg-base); border: none; font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; padding: 5px 12px; border-radius: 4px; cursor: pointer; }
+    .btn-scan:hover { transform: translateY(-1px); }
+    .btn-scan:disabled { opacity: 0.7; cursor: wait; }
+    .filter-tags { display: flex; gap: 0.25rem; flex-wrap: wrap; }
+    .filter-tag { font-family: var(--font-mono); font-size: 0.62rem; padding: 2px 8px; border-radius: 100px; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .filter-tag:hover, .filter-tag.active { border-color: var(--accent); color: var(--accent); background: rgba(201,165,90,0.1); }
+    .intel-feed { max-height: 220px; overflow-y: auto; }
+    .intel-card { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); display: flex; gap: 0.5rem; }
+    .intel-card:hover { background: var(--bg-surface); }
+    .intel-badge { font-size: 1rem; }
+    .intel-content { flex: 1; }
+    .intel-text { font-size: 0.72rem; }
+    .intel-meta { display: flex; gap: 0.5rem; margin-top: 0.2rem; font-size: 0.62rem; }
+    .intel-cat { color: var(--text-muted); }
+    .intel-conf { font-weight: 600; }
+    .intel-conf.high { color: var(--green); }
+    .intel-conf.med { color: var(--accent); }
+    .intel-conf.low { color: var(--text-muted); }
+    .intel-time { color: var(--text-muted); }
+
+    /* Agent Log */
+    .agent-log { max-height: 160px; overflow-y: auto; padding: 0.4rem 0.75rem; }
+    .log-entry { font-size: 0.68rem; padding: 0.15rem 0; }
+    .log-time { color: var(--text-muted); }
+    .log-ok { color: var(--green); }
+    .log-info { color: var(--blue); }
+    .log-warn { color: var(--orange); }
+
+    /* Responsive */
+    @media (max-width: 1200px) { .stats-row { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 900px) { .grid-main { grid-template-columns: 1fr; } }
+    @media (max-width: 768px) { .stats-row { grid-template-columns: repeat(2, 1fr); } }
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-brand">
+    <span class="bolt">⚡</span>
+    <span class="title">Aster Pilot v5</span>
+    <span class="v5">— Mission Control</span>
+  </div>
+  <div class="nav-right">
+    <div class="live-badge">
+      <span class="live-dot"></span>
+      <span>LIVE</span>
+      <span id="liveClock">--:--:--</span>
+    </div>
+    <button class="btn-refresh" onclick="location.reload()">⟳ REFRESH</button>
+  </div>
+</nav>
+
+<!-- Ticker Tape -->
+<div class="ticker-tape">
+  <div class="ticker-wrap">
+    <div class="ticker-track">
+      <div class="ticker-item"><span class="ticker-sym">BTC</span><span class="ticker-price">104,287</span><span class="ticker-change up">+1.82%</span></div>
+      <div class="ticker-item"><span class="ticker-sym">ETH</span><span class="ticker-price">2,487</span><span class="ticker-change up">+3.14%</span></div>
+      <div class="ticker-item"><span class="ticker-sym">SOL</span><span class="ticker-price">172</span><span class="ticker-change down">-0.67%</span></div>
+      <div class="ticker-item"><span class="ticker-sym">ASTER</span><span class="ticker-price">0.0842</span><span class="ticker-change up">+12.35%</span></div>
+      <div class="ticker-item"><span class="ticker-sym">BNB</span><span class="ticker-price">648</span><span class="ticker-change up">+0.94%</span></div>
+      <div class="ticker-item"><span class="ticker-sym">HOLO</span><span class="ticker-price">0.00234</span><span class="ticker-change down">-2.18%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Dashboard -->
+<div class="dashboard">
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card gold"><div class="stat-label">Equity</div><div class="stat-value">$12,847</div><div class="stat-sub">Live</div></div>
+    <div class="stat-card green"><div class="stat-label">Unrealized P&L</div><div class="stat-value" style="color:var(--green)">+$342</div><div class="stat-sub">+2.66%</div></div>
+    <div class="stat-card green"><div class="stat-label">Realized P&L</div><div class="stat-value">+$1,205</div><div class="stat-sub">All time</div></div>
+    <div class="stat-card blue"><div class="stat-label">Open Positions</div><div class="stat-value">2</div><div class="stat-sub">Max: 50</div></div>
+    <div class="stat-card"><div class="stat-label">Signals Today</div><div class="stat-value">17</div><div class="stat-sub">Pipeline</div></div>
+    <div class="stat-card"><div class="stat-label">Trades</div><div class="stat-value">48</div><div class="stat-sub">Today</div></div>
+    <div class="stat-card"><div class="stat-label">Pipeline</div><div class="stat-value">Active</div><div class="stat-sub">Running 24/7</div></div>
+    <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value">64.5%</div><div class="stat-sub">Last 100</div></div>
+  </div>
+
+  <!-- Main Grid -->
+  <div class="grid-main">
+    <!-- LEFT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+      <!-- Positions -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Positions</span></div>
+        <table>
+          <thead><tr><th>Symbol</th><th>Side</th><th>Lev</th><th>Size</th><th>Entry</th><th>Mark</th><th>P&L</th></tr></thead>
+          <tbody id="positionsBody">
+            <tr><td class="symbol">BTCUSDT</td><td class="long">LONG</td><td>5x</td><td>0.025</td><td>103,420</td><td>104,287</td><td class="pnl-pos">+$216</td></tr>
+            <tr><td class="symbol">ETHUSDT</td><td class="short">SHORT</td><td>3x</td><td>1.200</td><td>2,530.80</td><td>2,487.30</td><td class="pnl-pos">+$125</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- P&L Chart -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">P&L — 24 Hours</span></div>
+        <div class="pnl-chart">
+          <svg viewBox="0 0 800 100" preserveAspectRatio="none">
+            <line x1="0" y1="20" x2="800" y2="20" stroke="#1e2530" stroke-width="1"/>
+            <line x1="0" y1="40" x2="800" y2="40" stroke="#1e2530" stroke-width="1"/>
+            <line x1="0" y1="60" x2="800" y2="60" stroke="#1e2530" stroke-width="1"/>
+            <line x1="0" y1="80" x2="800" y2="80" stroke="#1e2530" stroke-width="1"/>
+            <text x="5" y="15" fill="#505868" font-size="8">$12,800</text>
+            <text x="5" y="35" fill="#505868" font-size="8">$12,600</text>
+            <text x="5" y="55" fill="#505868" font-size="8">$12,400</text>
+            <text x="5" y="75" fill="#505868" font-size="8">$12,200</text>
+            <text x="5" y="95" fill="#505868" font-size="8">$12,000</text>
+            <text x="780" y="95" fill="#505868" font-size="8" text-anchor="end">00:00</text>
+            <text x="600" y="95" fill="#505868" font-size="8" text-anchor="end">04:00</text>
+            <text x="400" y="95" fill="#505868" font-size="8" text-anchor="end">08:00</text>
+            <text x="200" y="95" fill="#505868" font-size="8" text-anchor="end">12:00</text>
+            <path d="M0,80 L50,78 L100,75 L150,70 L200,65 L250,58 L300,52 L350,48 L400,42 L450,38 L500,32 L550,28 L600,22 L650,18 L700,12 L750,8 L800,5" fill="none" stroke="#2dd4a0" stroke-width="2"/>
+            <path d="M0,80 L50,78 L100,75 L150,70 L200,65 L250,58 L300,52 L350,48 L400,42 L450,38 L500,32 L550,28 L600,22 L650,18 L700,12 L750,8 L800,5 L800,100 L0,100 Z" fill="url(#pnlGrad)" opacity="0.2"/>
+            <defs><linearGradient id="pnlGrad" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#2dd4a0"/><stop offset="100%" stop-color="transparent"/></linearGradient></defs>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Portfolio -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Portfolio Allocation</span></div>
+        <div class="donut-wrap">
+          <svg class="donut-svg" viewBox="0 0 120 120">
+            <circle class="donut-bg" cx="60" cy="60" r="50"/>
+            <circle class="donut-seg" cx="60" cy="60" r="50" stroke="#f7931a" stroke-dasharray="113.1 314" stroke-dashoffset="0"/>
+            <circle class="donut-seg" cx="60" cy="60" r="50" stroke="#627eea" stroke-dasharray="59.7 314" stroke-dashoffset="-113.1"/>
+            <circle class="donut-seg" cx="60" cy="60" r="50" stroke="#9945ff" stroke-dasharray="53.4 314" stroke-dashoffset="-172.8"/>
+            <circle class="donut-seg" cx="60" cy="60" r="50" stroke="#6b7280" stroke-dasharray="87.9 314" stroke-dashoffset="-226.2"/>
+            <text x="60" y="60" class="donut-center">100%</text>
+          </svg>
+          <div class="donut-legend">
+            <div class="legend-item"><span class="legend-dot" style="background:#f7931a"></span>BTC 36%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#627eea"></span>ETH 19%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#9945ff"></span>SOL 17%</div>
+            <div class="legend-item"><span class="legend-dot" style="background:#6b7280"></span>Others 28%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Intelligence -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Intelligence Feed</span></div>
+        <div class="intel-ctrl">
+          <button class="btn-scan" id="scanBtn" onclick="runAIScan()"><span>🧠</span> AI SCAN</button>
+          <div class="filter-tags">
+            <button class="filter-tag active" data-filter="all">All</button>
+            <button class="filter-tag" data-filter="Breaking">Breaking</button>
+            <button class="filter-tag" data-filter="AI">AI</button>
+            <button class="filter-tag" data-filter="Crypto">Crypto</button>
+            <button class="filter-tag" data-filter="Stocks">Stocks</button>
+            <button class="filter-tag" data-filter="Macro">Macro</button>
+            <button class="filter-tag" data-filter="Geo">Geo</button>
+            <button class="filter-tag" data-filter="Gold">Gold</button>
+          </div>
+        </div>
+        <div class="intel-feed" id="intelFeed"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN -->
+    <div style="display:flex;flex-direction:column;gap:0.5rem;">
+      <!-- Order Book -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Order Book — BTCUSDT</span></div>
+        <div class="ob-header"><span>Price</span><span>Size</span><span>Total</span></div>
+        <div id="askBook"></div>
+        <div class="ob-spread">Spread: <span id="spreadPrice">12.50</span> (0.012%)</div>
+        <div id="bidBook"></div>
+      </div>
+
+      <!-- Funding -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Funding Rates</span></div>
+        <div class="ob-header"><span>Symbol</span><span>Rate</span></div>
+        <div id="fundingBody">
+          <div class="funding-row"><span class="funding-sym">BTCUSDT</span><span class="funding-rate" style="color:var(--green)">+0.0100%</span></div>
+          <div class="funding-row"><span class="funding-sym">ETHUSDT</span><span class="funding-rate" style="color:var(--green)">+0.0087%</span></div>
+          <div class="funding-row"><span class="funding-sym">SOLUSDT</span><span class="funding-rate" style="color:var(--red)">-0.0032%</span></div>
+          <div class="funding-row"><span class="funding-sym">ASTERUSDT</span><span class="funding-rate" style="color:var(--green)">+0.0450%</span></div>
+        </div>
+      </div>
+
+      <!-- Recent Trades -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Recent Trades</span></div>
+        <div class="ob-header"><span>Price</span><span>Size</span><span>Time</span></div>
+        <div class="trades-list" id="tradesList"></div>
+      </div>
+
+      <!-- Agent Log -->
+      <div class="panel">
+        <div class="panel-header"><span class="panel-title">Agent Log</span></div>
+        <div class="agent-log" id="agentLog">
+          <div class="log-entry"><span class="log-time">[21:00:01]</span> <span class="log-ok">Dashboard v5 loaded — all systems nominal</span></div>
+          <div class="log-entry"><span class="log-time">[21:00:02]</span> <span class="log-info">Signal collector: 17 signals fetched</span></div>
+          <div class="log-entry"><span class="log-time">[21:00:03]</span> <span class="log-ok">AI analyzer: 8 signals processed</span></div>
+          <div class="log-entry"><span class="log-time">[20:58:45]</span> <span class="log-ok">Pipeline cycle completed</span></div>
+          <div class="log-entry"><span class="log-time">[20:58:46]</span> <span class="log-info">Signal: BTC bullish momentum detected</span></div>
+          <div class="log-entry"><span class="log-time">[20:55:22]</span> <span class="log-ok">Position BTCUSDT LONG opened @ 103,420 (5x)</span></div>
+          <div class="log-entry"><span class="log-time">[20:52:10]</span> <span class="log-warn">Funding rate check: ASTERUSDT at +0.045%</span></div>
+          <div class="log-entry"><span class="log-time">[20:45:00]</span> <span class="log-ok">Position ETHUSDT SHORT opened @ 2,530.80 (3x)</span></div>
+          <div class="log-entry"><span class="log-time">[20:30:15]</span> <span class="log-info">Risk check: Portfolio exposure at 24.5%</span></div>
+          <div class="log-entry"><span class="log-time">[20:15:00]</span> <span class="log-warn">Stop-loss triggered: SOLUSDT</span></div>
+          <div class="log-entry"><span class="log-time">[19:45:30]</span> <span class="log-info">AI confidence check: 72% — trade approved</span></div>
+          <div class="log-entry"><span class="log-time">[19:30:00]</span> <span class="log-ok">Take-profit: BTCUSDT +$156</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1. LIVE CLOCK
+  var clock = document.getElementById('liveClock');
+  setInterval(function(){ clock.textContent = new Date().toLocaleTimeString('en-GB',{hour12:false}); }, 1000);
+
+  // 2. ORDER BOOK
+  var basePrice = 104287.50;
+  function renderOrderBook() {
+    var asks = [], bids = [], aT = 0, bT = 0;
+    for (var i = 7; i >= 0; i--) { var p = basePrice + (i + 1) * 12.50, s = (Math.random() * 1.9 + 0.1).toFixed(3); aT += parseFloat(s); asks.push({p: p, s: s, t: aT}); }
+    for (var i = 0; i < 8; i++) { var p = basePrice - (i + 1) * 12.50, s = (Math.random() * 1.9 + 0.1).toFixed(3); bT += parseFloat(s); bids.push({p: p, s: s, t: bT}); }
+    var maxA = asks[asks.length - 1].t, maxB = bids[bids.length - 1].t;
+    document.getElementById('askBook').innerHTML = asks.map(function(a) { return '<div class="ob-row ob-ask"><span class="ob-price">'+Number(a.p).toLocaleString()+'</span><span class="ob-size">'+a.s+'</span><span class="ob-total">'+a.t.toFixed(3)+'</span><div class="ob-bar" style="width:'+(a.t / maxA * 60)+'%"></div></div>'; }).join('');
+    document.getElementById('bidBook').innerHTML = bids.map(function(b) { return '<div class="ob-row ob-bid"><span class="ob-price">'+Number(b.p).toLocaleString()+'</span><span class="ob-size">'+b.s+'</span><span class="ob-total">'+b.t.toFixed(3)+'</span><div class="ob-bar" style="width:'+(b.t / maxB * 60)+'%"></div></div>'; }).join('');
+    document.getElementById('spreadPrice').textContent = (asks[0].p - bids[0].p).toFixed(2);
+  }
+
+  // 3. RECENT TRADES - streaming
+  var trades = [];
+  function addTrade() {
+    var isBuy = Math.random() > 0.48;
+    var price = (basePrice + (Math.random() - 0.5) * 50).toFixed(2);
+    var size = (Math.random() * 1.499 + 0.001).toFixed(3);
+    var time = new Date().toLocaleTimeString('en-GB', {hour12:false});
+    trades.unshift({isBuy: isBuy, price: price, size: size, time: time});
+    if (trades.length > 25) trades.pop();
+    document.getElementById('tradesList').innerHTML = trades.map(function(t) { return '<div class="trade-row '+(t.isBuy ? 'trade-buy' : 'trade-sell')+'"><span class="trade-price">'+Number(t.price).toLocaleString()+'</span><span class="trade-size">'+t.size+'</span><span class="trade-time">'+t.time+'</span></div>'; }).join('');
+  }
+  // Initialize with 15 trades
+  for (var i = 0; i < 15; i++) addTrade();
+
+  // 4. AI SCAN
+  var signals = [
+    {badge: '🔴', cat: 'Breaking', text: 'Fed signals potential rate cut Q2 — risk assets rallying', conf: 85, time: '2m ago'},
+    {badge: '₿', cat: 'Crypto', text: '4,200 BTC moved from Binance to cold wallet', conf: 72, time: '8m ago'},
+    {badge: '🤖', cat: 'AI', text: 'NVIDIA next-gen inference chips — 3x throughput', conf: 78, time: '15m ago'},
+    {badge: '📊', cat: 'Macro', text: 'CPI 2.4% YoY — below consensus 2.6%', conf: 91, time: '22m ago'},
+    {badge: '⚡', cat: 'Crypto', text: 'ASTER DEX 24h volume ATH $480M', conf: 68, time: '35m ago'},
+    {badge: '🌍', cat: 'Geo', text: 'EU digital asset regulatory framework', conf: 63, time: '1h ago'},
+    {badge: '📈', cat: 'Stocks', text: 'TSLA beats earnings by 12%', conf: 82, time: '1h ago'},
+    {badge: '🥇', cat: 'Gold', text: 'Gold hits $2,850', conf: 75, time: '2h ago'}
+  ];
+  var currentFilter = 'all';
+
+  function runAIScan() {
+    var btn = document.getElementById('scanBtn');
+    btn.disabled = true;
+    btn.innerHTML = '<span>⏳</span> SCANNING...';
+    setTimeout(function() {
+      renderSignals();
+      btn.disabled = false;
+      btn.innerHTML = '<span>🧠</span> AI SCAN';
+    }, 1500);
+  }
+
+  function renderSignals() {
+    var filtered = currentFilter === 'all' ? signals : signals.filter(function(s) { return s.cat === currentFilter; });
+    document.getElementById('intelFeed').innerHTML = filtered.map(function(s) {
+      var confClass = s.conf >= 80 ? 'high' : s.conf >= 70 ? 'med' : 'low';
+      return '<div class="intel-card"><span class="intel-badge">'+s.badge+'</span><div class="intel-content"><div class="intel-text">'+s.text+'</div><div class="intel-meta"><span class="intel-cat">'+s.cat+'</span><span class="intel-conf '+confClass+'">'+s.conf+'%</span><span class="intel-time">'+s.time+'</span></div></div></div>';
+    }).join('');
+  }
+
+  // Filter tags
+  document.querySelectorAll('.filter-tag').forEach(function(tag) {
+    tag.addEventListener('click', function() {
+      document.querySelectorAll('.filter-tag').forEach(function(t) { t.classList.remove('active'); });
+      tag.classList.add('active');
+      currentFilter = tag.dataset.filter;
+      renderSignals();
+    });
+  });
+
+  // Initialize
+  renderOrderBook();
+  renderSignals();
+
+  // Auto-refresh
+  setInterval(function() { renderOrderBook(); }, 3000);
+  setInterval(function() { addTrade(); }, 500);
+
+  console.log('✅ Aster Pilot v5 loaded');
+</script>
+</body>
+</html>
